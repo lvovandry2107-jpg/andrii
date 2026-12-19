@@ -35,7 +35,7 @@ BOX = (866, 748, 1174, 812)
 STRIPS = [0, 375, 472, 655, 1150, 1400, PH]
 
 # poster placement: fit width on tall formats, fit height otherwise
-S0 = W / PW if PW / PH > W / H else H / PH
+S0 = W / PW if PW / PH > W / H else H * 0.84 / PH
 
 # ---------- footage ----------
 SRCH = 360 if H <= 700 else 1080
@@ -140,11 +140,10 @@ def box_overlay(img, scale, pul, dx=0, dy=0, on=1.0):
 
 def bands_text(img, t):
     """captions in the free bands of tall formats"""
-    if not TALL: return
     a1 = int(255 * ease((t - HIT) / 0.3))
-    text_c(img, "OUR SET - SUNDAY 14.02", H * 0.075, 58, alpha=a1, plate=RED)
+    text_c(img, "OUR SET - SUNDAY 14.02", H * (0.075 if TALL else 0.042), 58 if TALL else 50, alpha=a1, plate=RED)
     if t > T0:
-        text_c(img, "SEE YOU IN THE PIT", H * 0.93, 58, alpha=int(255 * ease((t - T0) / 0.25)))
+        text_c(img, "SEE YOU IN THE PIT", H * (0.93 if TALL else 0.96), 58 if TALL else 46, alpha=int(255 * ease((t - T0) / 0.25)))
 
 def end_card(t):
     lt = t - END
@@ -196,8 +195,8 @@ def frame(i):
             a = (foot * 2.2 + 40) * at + P * 0.22 * (1 - at)
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
             box_overlay(img, scale, 0, on=ease((t - 2.6) / 0.4))
-            if TALL:
-                text_c(img, "OUR SET - SUNDAY 14.02", H * 0.075, 58, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
+            if True:
+                text_c(img, "OUR SET - SUNDAY 14.02", H * (0.075 if TALL else 0.042), 58 if TALL else 50, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
         else:        # drop: flips inside out
             a = comp_living(t, foot, scale, *shake)
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
