@@ -36,6 +36,8 @@ STRIPS = [0, 375, 472, 655, 1150, 1400, PH]
 
 # poster placement: fit width on tall formats, fit height otherwise
 S0 = W / PW if PW / PH > W / H else H * 0.84 / PH
+import os
+S0 *= float(os.environ.get("POSTER_SCALE", "1"))
 
 # ---------- footage ----------
 SRCH = 360 if H <= 700 else 1080
@@ -177,8 +179,11 @@ def frame(i):
     pul = pulse(t)
     flash = max(0, 0.9 * (1 - (t - HIT) / 0.25)) if t >= HIT else 0
     flash = max(flash, max(0, 0.7 * (1 - (t - T0) / 0.2)) if t >= T0 else 0)
-    if t < HIT:
-        return finish(foot * 0.25)
+    if t < HIT:                       # opening: just the poster, no footage
+        P = placed(POSTER_U8, 1.0)
+        img = Image.fromarray(P.astype(np.uint8)).convert("RGBA")
+        bands_text(img, HIT)
+        return finish(np.asarray(img.convert("RGB")).astype(np.float32) * 0.9)
     scale = lerp(1.0, 1.07, (t - HIT) / (END - HIT)) * (1 + 0.012 * pul)
     shake = rng.normal(0, 5 * U * pul, 2) if pul > 0.3 else (0, 0)
 
