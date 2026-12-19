@@ -38,6 +38,12 @@ STRIPS = [0, 375, 472, 655, 1150, 1400, PH]
 S0 = W / PW if PW / PH > W / H else H * 0.84 / PH
 import os
 S0 *= float(os.environ.get("POSTER_SCALE", "1"))
+SMALL = S0 * PH < H * 0.8                    # poster leaves room above/below
+POFF = -0.02 * H if (TALL and SMALL) else 0  # lift a bit away from the bottom app UI
+PTOP = (H - PH * S0 * 1.04) / 2 + POFF       # poster edges at max zoom
+PBOT = (H + PH * S0 * 1.04) / 2 + POFF
+CAP_TOP = PTOP - 0.032 * H if SMALL else (H * (0.075 if TALL else 0.042))
+CAP_BOT = PBOT + 0.032 * H if SMALL else (H * (0.93 if TALL else 0.96))
 
 # ---------- footage ----------
 SRCH = 360 if H <= 700 else 1080
@@ -117,7 +123,7 @@ def finish(a, glitch_amt=0.0, flash=0.0):
 def placed(arr, scale, dx=0, dy=0, interp=Image.BILINEAR):
     """resample a poster-sized array (HxW[xC]) onto the output frame. returns float array"""
     s = S0 * scale
-    x0 = (W - PW * s) / 2 + dx; y0 = (H - PH * s) / 2 + dy
+    x0 = (W - PW * s) / 2 + dx; y0 = (H - PH * s) / 2 + dy + POFF
     im = Image.fromarray(arr)
     out = im.transform((W, H), Image.AFFINE, (1 / s, 0, -x0 / s, 0, 1 / s, -y0 / s), interp, fillcolor=0)
     return np.asarray(out).astype(np.float32)
@@ -128,7 +134,7 @@ A_TXT_U8 = (ALPHA_TXT * 255).astype(np.uint8)
 
 def box_overlay(img, scale, pul, dx=0, dy=0, on=1.0):
     if on <= 0: return
-    s = S0 * scale; x0 = (W - PW * s) / 2 + dx; y0 = (H - PH * s) / 2 + dy
+    s = S0 * scale; x0 = (W - PW * s) / 2 + dx; y0 = (H - PH * s) / 2 + dy + POFF
     b = [x0 + BOX[0] * s, y0 + BOX[1] * s, x0 + BOX[2] * s, y0 + BOX[3] * s]
     lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     lw = max(2, int((6 + 5 * pul) * U * 1.4))
@@ -143,9 +149,9 @@ def box_overlay(img, scale, pul, dx=0, dy=0, on=1.0):
 def bands_text(img, t):
     """captions in the free bands of tall formats"""
     a1 = int(255 * ease((t - HIT) / 0.3))
-    text_c(img, "OUR SET - SUNDAY 14.02", H * (0.075 if TALL else 0.042), 58 if TALL else 50, alpha=a1, plate=RED)
+    text_c(img, "OUR SET - SUNDAY 14.02", CAP_TOP, 58 if TALL else 50, alpha=a1, plate=RED)
     if t > T0:
-        text_c(img, "SEE YOU IN THE PIT", H * (0.93 if TALL else 0.96), 58 if TALL else 46, alpha=int(255 * ease((t - T0) / 0.25)))
+        text_c(img, "SEE YOU IN THE PIT", CAP_BOT, 58 if TALL else 46, alpha=int(255 * ease((t - T0) / 0.25)))
 
 def end_card(t):
     lt = t - END
@@ -184,7 +190,7 @@ def frame(i):
         img = Image.fromarray(P.astype(np.uint8)).convert("RGBA")
         bands_text(img, HIT)
         return finish(np.asarray(img.convert("RGB")).astype(np.float32) * 0.9)
-    scale = lerp(1.0, 1.07, (t - HIT) / (END - HIT)) * (1 + 0.012 * pul)
+    scale = lerp(1.0, 1.035, (t - HIT) / (END - HIT)) * (1 + 0.012 * pul)
     shake = rng.normal(0, 5 * U * pul, 2) if pul > 0.3 else (0, 0)
 
     if VAR == "A":
@@ -201,7 +207,7 @@ def frame(i):
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
             box_overlay(img, scale, 0, on=ease((t - 2.6) / 0.4))
             if True:
-                text_c(img, "OUR SET - SUNDAY 14.02", H * (0.075 if TALL else 0.042), 58 if TALL else 50, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
+                text_c(img, "OUR SET - SUNDAY 14.02", CAP_TOP, 58 if TALL else 50, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
         else:        # drop: flips inside out
             a = comp_living(t, foot, scale, *shake)
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
@@ -211,7 +217,7 @@ def frame(i):
     else:            # C: torn strips
         P = placed(POSTER_U8, scale, *shake)
         al = placed(A_ALL_U8, scale, *shake) / 255
-        s = S0 * scale; y0 = (H - PH * s) / 2 + shake[1]
+        s = S0 * scale; y0 = (H - PH * s) / 2 + shake[1] + POFF
         n = len(STRIPS) - 1
         out = foot * 0.55
         kb = int((t - T0) / BEAT) if t >= T0 else -1
