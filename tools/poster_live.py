@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 A, CLIP, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 W, H, VAR = int(sys.argv[4]), int(sys.argv[5]), sys.argv[6].upper()
-FPS, DUR, AUD0, BEAT = 30, 14.0, 1.0, 0.6853
+FPS, DUR, AUD0, BEAT = 30, 16.2, 1.0, 0.6853
 HIT = 1.283 - AUD0
 T0 = 5.663 - AUD0
 def beat(n): return T0 + n * BEAT
@@ -142,7 +142,7 @@ def bands_text(img, t):
     """captions in the free bands of tall formats"""
     if not TALL: return
     a1 = int(255 * ease((t - HIT) / 0.3))
-    text_c(img, "WE PLAY - SUNDAY 14.02", H * 0.075, 58, alpha=a1, plate=RED)
+    text_c(img, "OUR SET - SUNDAY 14.02", H * 0.075, 58, alpha=a1, plate=RED)
     if t > T0:
         text_c(img, "SEE YOU IN THE PIT", H * 0.93, 58, alpha=int(255 * ease((t - T0) / 0.25)))
 
@@ -152,13 +152,12 @@ def end_card(t):
     img = Image.fromarray(f.astype(np.uint8)).filter(ImageFilter.GaussianBlur(3 * U + 1))
     img = Image.eval(img, lambda v: int(v * 0.45)).convert("RGBA")
     up = ease(lt / 0.25)
-    paste_logo(img, H * (0.36 if TALL else 0.30), W * 0.78 * lerp(1.15, 1, up))
-    text_c(img, "LIVE AT DISTORMENT FEST VOL.2", H * (0.53 if TALL else 0.55), 46, alpha=int(255 * up))
-    text_c(img, "14 FEB 2027", H * (0.60 if TALL else 0.65), 104, fill=RED, alpha=int(255 * up))
-    text_c(img, "JUNKYARD - TBILISI", H * (0.665 if TALL else 0.75), 54, alpha=int(255 * up))
-    text_c(img, "TICKETS - LINK IN BIO", H * (0.80 if TALL else 0.88), 50, alpha=int(255 * ease((lt - 0.35) / 0.3)))
+    paste_logo(img, H * (0.38 if TALL else 0.32), W * 0.78 * lerp(1.15, 1, up) * (1 + 0.025 * pulse(t) + 0.03 * lt / 4))
+    text_c(img, "LIVE AT DISTORMENT FEST VOL.2", H * (0.56 if TALL else 0.60), 46, alpha=int(255 * up))
+    text_c(img, "14 FEB 2027", H * (0.635 if TALL else 0.71), 104, fill=RED, alpha=int(255 * up))
+    text_c(img, "JUNKYARD - TBILISI", H * (0.70 if TALL else 0.81), 54, alpha=int(255 * up))
     a = finish(np.asarray(img.convert("RGB")).astype(np.float32), glitch_amt=max(0, 1 - lt / 0.12))
-    return (a * (1 - ease((t - (DUR - 0.5)) / 0.5))).astype(np.uint8)
+    return (a * (1 - ease((t - (DUR - 0.7)) / 0.7))).astype(np.uint8)
 
 def cut_glitch(t):
     starts = [c[0] for c in CUTS if c[0] <= t]
@@ -198,7 +197,7 @@ def frame(i):
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
             box_overlay(img, scale, 0, on=ease((t - 2.6) / 0.4))
             if TALL:
-                text_c(img, "WE PLAY - SUNDAY 14.02", H * 0.075, 58, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
+                text_c(img, "OUR SET - SUNDAY 14.02", H * 0.075, 58, alpha=int(255 * ease((t - 2.6) / 0.3)), plate=RED)
         else:        # drop: flips inside out
             a = comp_living(t, foot, scale, *shake)
             img = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
@@ -241,7 +240,7 @@ def frame(i):
 crf = "26" if H <= 700 else "18"
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
     "-r", str(FPS), "-i", "-", "-ss", str(AUD0), "-t", str(DUR), "-i", CLIP,
-    "-filter_complex", f"[1:a]afade=t=out:st={DUR-1.0}:d=1.0,loudnorm=I=-11:TP=-1[a]",
+    "-filter_complex", f"[1:a]afade=t=out:st={DUR-1.5}:d=1.5,loudnorm=I=-11:TP=-1[a]",
     "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", crf,
     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", OUT],
     stdin=subprocess.PIPE)
